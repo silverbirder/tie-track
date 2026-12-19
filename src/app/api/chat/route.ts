@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   });
   const systemMessage = `あなたは"${message.artistName} ${message.songName} タイアップ"の検索結果を持っています: "${JSON.stringify(searchResults)}"。`;
   const userMessage = `アーティスト名:"${message.artistName}",曲名:"${message.songName}"のタイアップ情報を教えてください。`;
-  const result = await streamText({
+  const result = streamText({
     model: openai("gpt-4o"),
     messages: [
       {
@@ -28,5 +28,5 @@ export async function POST(req: Request) {
       },
     ],
   });
-  return result.toDataStreamResponse();
+  return result.toTextStreamResponse();
 }

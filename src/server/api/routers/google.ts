@@ -2,7 +2,7 @@ import { z } from "zod";
 import { customsearch_v1 } from "googleapis";
 import { createTRPCRouter, publicProcedure } from "@/server/api/trpc";
 import { db } from "@/server/db";
-import { eq } from "drizzle-orm/expressions";
+import { eq } from "drizzle-orm";
 import { googleSearchCacheTable } from "@/server/db/schema";
 
 export const googleRouter = createTRPCRouter({

@@ -1,7 +1,6 @@
 import { useState, useCallback, useMemo } from "react";
 import { signIn, signOut, useSession } from "next-auth/react";
 import { api } from "@/trpc/react";
-import { useChat } from "ai/react";
 import sdk from "@/lib/spotify-sdk/ClientInstance";
 import type { PlaybackState, Track } from "@spotify/web-api-ts-sdk";
 import { Music, Search, Edit } from "lucide-react";
@@ -57,26 +56,7 @@ export const useTieTrackFacade = () => {
   }, [playbackState]);
 
   const mutateUpsertTieUpInfo = api.music.upsertTieUpInfo.useMutation();
-  const {
-    append,
-    isLoading: chatLoading,
-    setMessages,
-  } = useChat({
-    onFinish: (message) => {
-      mutateUpsertTieUpInfo.mutate(
-        {
-          artistName,
-          songName,
-          tieUpInfo: message.content,
-        },
-        {
-          onSuccess: () => {
-            void refetch();
-          },
-        },
-      );
-    },
-  });
+  const [chatLoading, setChatLoading] = useState(false);
 
   const {
     data: tieUpInfo,
@@ -94,7 +74,6 @@ export const useTieTrackFacade = () => {
         .getCurrentlyPlayingTrack()
         .then((playbackState) => {
           setPlaybackState(playbackState);
-          setMessages([]);
         })
         .catch(async () => {
           await signOut();
@@ -102,12 +81,7 @@ export const useTieTrackFacade = () => {
     } finally {
       setPlaybackLoading(false);
     }
-  }, [router, setMessages]);
-
-  const handleSendToOpenAI = useCallback(async () => {
-    const message = JSON.stringify({ artistName, songName });
-    await append({ role: "user", content: message });
-  }, [artistName, songName, append]);
+  }, [router]);
 
   const handleUpdateTieUpInfo = useCallback(
     async (newTieUpInfo: string) => {
@@ -126,6 +100,26 @@ export const useTieTrackFacade = () => {
     },
     [artistName, songName, mutateUpsertTieUpInfo, refetch],
   );
+
+  const handleSendToOpenAI = useCallback(async () => {
+    setChatLoading(true);
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [
+            { role: "user", content: JSON.stringify({ artistName, songName }) },
+          ],
+        }),
+      });
+      if (!response.ok) return;
+      const text = await response.text();
+      if (text.trim()) await handleUpdateTieUpInfo(text);
+    } finally {
+      setChatLoading(false);
+    }
+  }, [artistName, songName, handleUpdateTieUpInfo]);
 
   const handleSignIn = useCallback(() => signIn("spotify"), []);
   const handleSignOut = useCallback(() => signOut(), []);
