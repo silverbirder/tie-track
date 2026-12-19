@@ -15,7 +15,6 @@
   },
   "dependencies": {
     "@ai-sdk/openai": "^0.0.60",
-    "@auth/drizzle-adapter": "^1.1.0",
     "@next/third-parties": "15.5.31",
     "@radix-ui/react-slot": "^1.1.0",
     "@spotify/web-api-ts-sdk": "^1.2.0",
